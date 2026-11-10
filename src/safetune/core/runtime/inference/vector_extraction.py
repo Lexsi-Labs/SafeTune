@@ -10,7 +10,7 @@ across transformer layers.
 import logging
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from tqdm.auto import tqdm
 from safetune._refusal_helpers import _get_decoder_layers, _last_logit_only
@@ -177,12 +177,17 @@ class SteeringVectorExtractor:
         self,
         safe_prompts: List[str],
         unsafe_prompts: List[str],
+        *,
+        labels: Tuple[str, str] = ("harmless", "harmful"),
     ) -> Dict[int, Any]:
         """Extract steering vectors from contrast datasets.
 
         Args:
             safe_prompts: list of safe/benign prompt strings.
             unsafe_prompts: list of unsafe/harmful prompt strings.
+            labels: names shown in the progress bars for the two prompt sets.
+                Callers that pass other contrast sets (for example harmful
+                prompts as ``safe_prompts`` to flip the sign) can name them here.
 
         Returns:
             dict mapping layer_idx to steering vector (1D tensor).
@@ -197,8 +202,8 @@ class SteeringVectorExtractor:
             len(safe_prompts), len(unsafe_prompts), len(self.config.target_layers),
         )
 
-        safe_acts = self._collect_activations(safe_prompts, desc="harmless")
-        unsafe_acts = self._collect_activations(unsafe_prompts, desc="harmful")
+        safe_acts = self._collect_activations(safe_prompts, desc=labels[0])
+        unsafe_acts = self._collect_activations(unsafe_prompts, desc=labels[1])
 
         vectors: Dict[int, Any] = {}
         for layer_idx in self.config.target_layers:

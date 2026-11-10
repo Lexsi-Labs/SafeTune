@@ -272,7 +272,9 @@ def extract_refusal_direction(
                 len(harmful_prompts), len(harmless_prompts), n_val, n_val, 2 * n_val)
     # The extractor's convention is ``safe_mean - unsafe_mean``; flip so the
     # returned direction points *toward* refusal (harmful_mean - harmless_mean).
-    raw = extractor.extract(safe_prompts=fit_harmful, unsafe_prompts=fit_harmless)
+    raw = extractor.extract(
+        safe_prompts=fit_harmful, unsafe_prompts=fit_harmless, labels=("harmful", "harmless")
+    )
     directions = {k: v for k, v in raw.items()}
 
     def _middle_layer() -> int:
