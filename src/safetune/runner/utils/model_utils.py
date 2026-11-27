@@ -151,7 +151,9 @@ def save_checkpoint(
 
     Every folder gets a ``lexsi_provenance.json`` (``safetune.provenance``):
     ``method``, the source model (with its own provenance record when it came
-    from a folder that has one), the extra ``inputs`` (e.g. datasets) and ``params``."""
+    from a folder that has one), the extra ``inputs`` (e.g. datasets) and ``params``,
+    which also hold ``params["tokenizer"]`` (``safetune.provenance.tokenizer_record``) so two
+    checkpoints that differ only in the tokenizer can be told apart."""
     from safetune._refusal_helpers import _is_vision_config
     from safetune.provenance import input_entry, write_provenance
     source = (getattr(getattr(model, "config", None), "_name_or_path", None)
@@ -175,5 +177,7 @@ def save_checkpoint(
     if processor is not None:
         processor.save_pretrained(path)
     tokenizer.save_pretrained(path)  # after the processor: keeps pad-token and other edits
+    from safetune.provenance import tokenizer_record
+    params = {"tokenizer": tokenizer_record(tokenizer), **(params or {})}   # a caller's own entry wins
     write_provenance(path, method, inputs=[model_in, *(inputs or [])], params=params)
     return path
