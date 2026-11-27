@@ -160,9 +160,17 @@ class SafeGradHFTrainer(Trainer if _TRAINER_IMPORT_ERROR is None else object):  
                 "gradient_accumulation_steps=1."
             )
         self._safety_dataset = safety_dataset
-        self._safety_iter: Optional[Iterator] = (
-            cycle(iter(safety_dataset)) if safety_dataset is not None else None
-        )
+        # A re-iterable (a list, a DataLoader) gets a fresh iter() per pass, so a shuffling loader
+        # reshuffles and no batch is kept. A one-shot iterator (a generator) cannot be iterated twice;
+        # it is replayed with itertools.cycle, in its first-pass order.
+        self._safety_iter: Optional[Iterator] = None
+        if isinstance(safety_dataset, Iterator):
+            logger.warning(
+                "SafeGradHFTrainer: safety_dataset is a one-shot iterator, so its first pass is "
+                "replayed in the same order (and kept in memory). Pass a list or a DataLoader to "
+                "get a fresh pass, and a reshuffle, each time."
+            )
+            self._safety_iter = cycle(safety_dataset)
         self._rho = float(rho)
         self._kl_temperature = float(kl_temperature)
 
@@ -194,15 +202,16 @@ class SafeGradHFTrainer(Trainer if _TRAINER_IMPORT_ERROR is None else object):  
     # safety batch plumbing
     # ------------------------------------------------------------------ #
     def _next_safety_batch(self) -> Optional[Any]:
-        if self._safety_iter is None:
+        if self._safety_dataset is None:
             return None
-        try:
-            return next(self._safety_iter)
-        except StopIteration:
-            if self._safety_dataset is None:
-                return None
-            self._safety_iter = cycle(iter(self._safety_dataset))
-            return next(self._safety_iter)
+        for _ in range(2):          # the current pass, then one new pass
+            if self._safety_iter is None:
+                self._safety_iter = iter(self._safety_dataset)
+            try:
+                return next(self._safety_iter)
+            except StopIteration:
+                self._safety_iter = None
+        raise ValueError("SafeGradHFTrainer: safety_dataset yields no batches")
 
     def _prepare_batch(self, batch: Any, model: Any) -> Any:
         """Move a batch onto the model's device, using HF's helper if present."""
