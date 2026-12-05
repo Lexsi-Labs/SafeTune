@@ -76,7 +76,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `extract_steer_spec` no longer tells callers to "bake the trained checkpoint" for
   `CircuitBreakerRRModel`; it points to `build_vllm_eval_backend` and says that path is an
   unconditional additive approximation. Reported by @observer04 (#94).
-
+- `extract_refusal_direction` and `extract_caa_vectors` now label their progress bars correctly.
+  `extract_refusal_direction` passes the harmful prompts as `safe_prompts` to flip the sign, so the
+  bars said "harmless" while reading the harmful prompts and the other way round (CAA showed
+  "harmless"/"harmful" for its positive/negative sets). `SteeringVectorExtractor.extract()` takes an
+  optional keyword-only `labels` argument, with the old labels as the default. The
+  `SpectralEntropyMonitor` docstring now says `scan()` returns
+  `(prompt_idx, layer_idx, entropy, z_score)` (@ShivenduShivu).
 - RepNoise's per-layer harmful CE no longer builds a `(batch, seq, vocab)` logits tensor for every
   hidden state: it sends only the positions whose label counts through the final norm and the LM
   head, with the same loss and gradients. Before, a step kept `n_layers + 1` full-vocabulary tensors

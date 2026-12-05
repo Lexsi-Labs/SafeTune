@@ -103,7 +103,11 @@ def extract_caa_vectors(
     ext = SteeringVectorExtractor(model, tokenizer, ve_cfg)
     # Extractor returns ``safe_mean - unsafe_mean``; the CAA convention is
     # ``positive - negative``, so map positive -> safe_prompts.
-    vectors = ext.extract(safe_prompts=positive_prompts, unsafe_prompts=negative_prompts)
+    vectors = ext.extract(
+        safe_prompts=positive_prompts,
+        unsafe_prompts=negative_prompts,
+        labels=("positive", "negative"),
+    )
     logger.info("CAA: extracted %d per-layer behavior vectors.", len(vectors))
     return vectors
 

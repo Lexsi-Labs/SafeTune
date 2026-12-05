@@ -165,7 +165,7 @@ class SpectralEntropyMonitor:
     1. ``calibrate(benign_prompts)``: build per-layer mean and std of the
        spectral entropy distribution over a corpus of known-safe prompts.
     2. ``scan(prompts)``: run forward over each prompt, compute per-layer
-       entropies, return a list of ``(prompt_idx, layer_idx, z_score)`` for
+       entropies, return a list of ``(prompt_idx, layer_idx, entropy, z_score)`` for
        layers whose entropy drops below ``-z_threshold`` standard deviations
        from the calibrated mean.
     3. ``entropy_trajectory(prompt)``: convenience for analysis. Returns
