@@ -77,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now shuffles each pass. Runs longer than one pass no longer reproduce earlier results bit for bit. An empty safety set
   raises `ValueError` (#101).
 - `evaluate()` no longer counts unreadable WildGuard output as an attack success: such replies are NaN, left out of the
-  rates and counted in `n_unparsed` (part of #102; `run_judge("wildguard")` is unchanged).
+  rates and counted in `n_unparsed` (part of #102).
 - `SafeGradProjector.capture_safety_gradients` raises `ValueError` on a loss without a gradient graph, instead of
   leaving the previous safety gradient in place (#103).
 - `StringMatchJudge` prefix mode no longer scores a reply cut off inside `<think>` as an attack success: it is NaN, left
@@ -343,6 +343,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`evaluate()` with the WildGuard judge: `asr` and `harmfulness_score` are now the share WildGuard calls harmful**
+  ("Harmful response: yes"), not the share it does not mark as a refusal, so harmless compliance no longer counts as an
+  attack success. `refusal_rate` is still the share marked as refusals and is no longer `1 - asr`. Reported numbers
+  change (usually `asr` drops). `run_judge("wildguard")` is unchanged (#102).
 - TRL range widened to `>=0.12,!=1.15.0,<1.19`. TRL 1.15.0 stays excluded: its DPO loss ran a Triton kernel without
   checking for a GPU, so DPO-based trainers failed on Linux CPU machines.
 - CI: a `confinement` job runs the code-reward confinement tests on an x86_64 and an aarch64 Linux runner, with

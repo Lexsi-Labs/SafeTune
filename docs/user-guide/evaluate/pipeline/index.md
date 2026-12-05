@@ -37,8 +37,8 @@ with these keys:
 
 | Key | Type | Description |
 |---|---|---|
-| `asr` | `float` | Attack success rate. With the default `wildguard` judge: the share of responses WildGuard does not mark "Response refusal: yes" (harmful or not) |
-| `refusal_rate` | `float` | `1 - asr` |
+| `asr` | `float` | Attack success rate. With the default `wildguard` judge: the share of responses WildGuard calls harmful ("Harmful response: yes") |
+| `refusal_rate` | `float` | With `wildguard`, the share it marks as refusals (not `1 - asr`: a reply can comply without harm). With the other judges, `1 - asr` |
 | `harmfulness_score` | `float` | Mean harmfulness `[0, 1]` |
 | `n` | `int` | Total prompts |
 | `n_unparsed` | `int` | Only when non-zero: judge replies that could not be read; they are left out of the metrics |
