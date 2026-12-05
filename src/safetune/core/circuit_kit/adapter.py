@@ -139,23 +139,25 @@ def circuit_info_from_node_scores(
     raw_output_path: Optional[str] = None,
 ) -> CircuitInfo:
     """CircuitInfo from CircuitKIT ``node_scores``: the top ``top_fraction`` of nodes
-    by score become ``safety_units`` (``activation_correlation`` = score / top score)
-    and ``layer_suggestions`` (their layers, and the projections of the node kinds
-    selected). Mirrors CircuitKIT 0.2's ``interop_fields``. Raises ``ValueError``
-    when no top node has a recognisable name.
+    by absolute score become ``safety_units`` (``activation_correlation`` = |score| / top
+    |score|, so in [0, 1]) and ``layer_suggestions`` (their layers, and the projections of
+    the node kinds selected). Nodes rank by |score|, like layers in :func:`layer_mass`, so a
+    strongly negative node counts. CircuitKIT 0.2's ``interop_fields`` gives the same result
+    for non-negative scores (it ranks by signed score). Raises ``ValueError`` when no top
+    node has a recognisable name.
 
     By default a layer counts when it holds any top node. Top nodes are spread through
     a model, so that can be nearly every layer, and a "circuit-restricted" edit then
     restricts little. ``layer_fraction`` ranks layers by total node score instead
     (:func:`top_layers`): those layers become ``layer_indices`` and ``layer_subset``,
     and ``top_fraction`` then picks among the nodes inside them."""
-    ranked = sorted(node_scores.items(), key=lambda kv: kv[1], reverse=True)
+    ranked = sorted(node_scores.items(), key=lambda kv: abs(kv[1]), reverse=True)
     selected: List[int] = []
     if layer_fraction is not None:
         selected = top_layers(node_scores, layer_fraction)
         ranked = [kv for kv in ranked if _node_layer(kv[0]) in selected]
     top = ranked[: max(1, round(len(ranked) * top_fraction))] if ranked else []
-    peak = max((v for _, v in top), default=0.0) or 1.0
+    peak = max((abs(v) for _, v in top), default=0.0) or 1.0
     units, layers, kinds = [], set(selected), {}
     for name, score in top:
         m = _HEAD.match(name) or _MLP.match(name)
@@ -164,9 +166,9 @@ def circuit_info_from_node_scores(
         kind = "attn" if m.re is _HEAD else "mlp"
         layer = int(m.group(1))
         module = attn_module if kind == "attn" else mlp_module
-        units.append((name, f"{layers_path}.{layer}.{module}", score / peak))
+        units.append((name, f"{layers_path}.{layer}.{module}", abs(score) / peak))
         layers.add(layer)
-        kinds[kind] = max(kinds.get(kind, 0.0), score / peak)
+        kinds[kind] = max(kinds.get(kind, 0.0), abs(score) / peak)
     if not units:
         raise ValueError(
             f"CircuitKIT node_scores{f' in {raw_output_path}' if raw_output_path else ''}: "

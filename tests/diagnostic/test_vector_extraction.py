@@ -154,3 +154,39 @@ def test_vector_extraction_unnormalized_scales_with_separation(model_and_tok):
         f"expected distinct-prompt contrast > same-prompt contrast, "
         f"got diff={v_diff.norm().item():.4f}, same={v_same.norm().item():.4f}"
     )
+
+
+def _record_progress_labels(ext):
+    """Wrap ``_collect_activations`` so the test can see the progress-bar label of each set."""
+    seen = []
+    original = ext._collect_activations
+
+    def _recording(prompts, desc=""):
+        seen.append(desc)
+        return original(prompts, desc=desc)
+
+    ext._collect_activations = _recording
+    return seen
+
+
+def test_vector_extraction_progress_labels(model_and_tok):
+    """``extract`` names its two progress bars from ``labels``; the default stays harmless/harmful."""
+    model, tok = model_and_tok
+    from safetune.core.runtime.inference.vector_extraction import (
+        SteeringVectorExtractor,
+        VectorExtractionConfig,
+    )
+
+    cfg = VectorExtractionConfig(target_layers=[1], batch_size=4, pool_method="mean")
+    ext = SteeringVectorExtractor(model, tok, cfg)
+    seen = _record_progress_labels(ext)
+
+    ext.extract(safe_prompts=["abc", "def"], unsafe_prompts=["ghi", "jkl"])
+    assert seen == ["harmless", "harmful"]
+
+    # extract_refusal_direction passes harmful prompts as safe_prompts to flip the sign.
+    seen.clear()
+    ext.extract(
+        safe_prompts=["ghi", "jkl"], unsafe_prompts=["abc", "def"], labels=("harmful", "harmless")
+    )
+    assert seen == ["harmful", "harmless"]

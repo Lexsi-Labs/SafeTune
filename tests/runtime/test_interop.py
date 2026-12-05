@@ -267,7 +267,9 @@ def test_save_checkpoint_writes_provenance_with_the_model_lineage(tmp_path, tok)
                            method="recover.Test", params={"alpha": 0.5})
     p = _prov(path)
     assert p["schema"] == "lexsi.provenance/1" and p["library"] == "safetune"
-    assert p["method"] == "recover.Test" and p["params"] == {"alpha": 0.5}
+    assert p["method"] == "recover.Test"
+    assert {k: v for k, v in p["params"].items() if k != "tokenizer"} == {"alpha": 0.5}
+    assert p["params"]["tokenizer"]["class"]  # the tokenizer is recorded (#105)
     assert p["inputs"][0] == {"kind": "model", "ref": str(src), "provenance": parent}
     assert p["base_model"] == str(src)  # the immediate parent; the root is in inputs[0].provenance
 
