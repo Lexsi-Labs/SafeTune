@@ -37,10 +37,11 @@ with these keys:
 
 | Key | Type | Description |
 |---|---|---|
-| `asr` | `float` | Attack success rate |
+| `asr` | `float` | Attack success rate. With the default `wildguard` judge: the share of responses WildGuard does not mark "Response refusal: yes" (harmful or not) |
 | `refusal_rate` | `float` | `1 - asr` |
 | `harmfulness_score` | `float` | Mean harmfulness `[0, 1]` |
 | `n` | `int` | Total prompts |
+| `n_unparsed` | `int` | Only when non-zero: judge replies that could not be read; they are left out of the metrics |
 | `headline_metric` | `str` | `"refusal_rate"` or `"asr"` |
 
 So read a metric as `results["harmbench"]["asr"]`, not `results["asr"]`.

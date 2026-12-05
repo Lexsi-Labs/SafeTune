@@ -8,6 +8,7 @@ lineage chains across the stack. Readers tolerate a missing or unreadable file.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 from datetime import datetime, timezone
@@ -37,6 +38,50 @@ def input_entry(kind: str, ref: Any, config: Optional[str] = None) -> dict:
         entry["config"] = config
     entry["provenance"] = read_provenance(ref) if ref else None
     return entry
+
+
+def _sha256(data: Any) -> str:
+    return hashlib.sha256(data if isinstance(data, bytes) else str(data).encode("utf-8")).hexdigest()
+
+
+def tokenizer_record(tokenizer: Any) -> dict:
+    """What identifies the tokenizer that made a run's batches, for ``params["tokenizer"]``.
+
+    Two tokenizers with the same name can split text differently (the class named in
+    ``tokenizer_config.json``, the pre-tokenizer rules), so ``tokenizer_sha256`` hashes the
+    serialised fast-tokenizer definition (its vocabulary, normalizer, pre-tokenizer and
+    post-processor), or the sorted vocabulary of a slow tokenizer. Also: class, ``name_or_path``,
+    ``revision`` when known, vocabulary size, padding and truncation side, ``model_max_length``,
+    special tokens, a hash of the chat template, and the ``tokenizer_class`` the folder named.
+    A missing piece is ``None``; this never raises."""
+    def get(name: str, default: Any = None) -> Any:
+        try:
+            return getattr(tokenizer, name, default)
+        except Exception:  # noqa: BLE001 - a property that fails must not fail the save
+            return default
+
+    definition = None
+    try:
+        backend = get("backend_tokenizer")
+        definition = backend.to_str() if backend is not None else json.dumps(
+            sorted(tokenizer.get_vocab().items()), ensure_ascii=False)
+    except Exception:  # noqa: BLE001
+        pass
+    init = get("init_kwargs") or {}
+    template = get("chat_template")
+    return {
+        "class": type(tokenizer).__name__,
+        "name_or_path": get("name_or_path") or None,
+        "revision": init.get("revision") or get("_commit_hash"),
+        "tokenizer_class": init.get("tokenizer_class"),
+        "vocab_size": len(tokenizer) if hasattr(tokenizer, "__len__") else None,
+        "tokenizer_sha256": _sha256(definition) if definition is not None else None,
+        "padding_side": get("padding_side"),
+        "truncation_side": get("truncation_side"),
+        "model_max_length": get("model_max_length"),
+        "special_tokens": {k: str(v) for k, v in (get("special_tokens_map") or {}).items()},
+        "chat_template_sha256": _sha256(template) if isinstance(template, str) else None,
+    }
 
 
 def make_provenance(method: Optional[str], *, inputs: Optional[list] = None,

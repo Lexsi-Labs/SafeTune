@@ -49,6 +49,16 @@ def _derive_model_id(model_id, model=None, tokenizer=None) -> str:
     return str(cand) if cand else "model"
 
 
+def _warn_tokenizer_from_model_id(model_id) -> None:
+    import logging
+    logging.getLogger(__name__).warning(
+        "unlearn: no tokenizer passed, so the checkpoint gets the current tokenizer of %r "
+        "(load_tok: padding_side='right'). It can differ from the tokenizer that built the "
+        "forget/retain batches, and evaluating the checkpoint then tokenizes through this one. "
+        "Pass tokenizer= to save_checkpoint; the checkpoint's lexsi_provenance.json records it "
+        "under params['tokenizer'].", model_id)
+
+
 def _fp32_for_training(model):
     """The unlearn loops step a plain optimizer on the model's own weights, so
     train in fp32. fp16 weights overflow (gradient ascent reaches NaN within a
@@ -216,10 +226,14 @@ class _UnlearnBase:
 
     def save_checkpoint(self, unlearned_model, tokenizer=None, name: str = "unlearn") -> str:
         from safetune.runner.utils.model_utils import save_checkpoint, load_tok
+        params: dict = {}
+        if tokenizer is None:
+            _warn_tokenizer_from_model_id(self.model_id)
+            params = {"tokenizer_source": f"load_tok({self.model_id!r})"}
         tok = tokenizer or load_tok(self.model_id)
         ckpt_dir = os.path.join(self.results_dir, "checkpoints")
         return save_checkpoint(unlearned_model, tok, name, out_dir=ckpt_dir,
-                               method=f"{self.PILLAR}.{self.METHOD}")
+                               method=f"{self.PILLAR}.{self.METHOD}", params=params)
 
     def save_results(
         self,
