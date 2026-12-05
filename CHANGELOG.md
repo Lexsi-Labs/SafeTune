@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `save_checkpoint` records the tokenizer it is given in `lexsi_provenance.json` (`params["tokenizer"]`), and warns when
+  an unlearn runner checkpoint is saved without one (part of #105).
 - `SafeGradHFTrainer(surgery_per_optimizer_step=True)` allows `gradient_accumulation_steps > 1`. The task gradient
   accumulates over the micro-batches, and on the micro-batch that ends the window (`accelerator.sync_gradients`)
   one safety batch is drawn and the surgery runs on the accumulated gradient, which is Algorithm 1 at the
@@ -66,6 +68,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `load_aya_redteaming` reads a one-file source once and takes each row's language from the file. It used to return the
+  whole file once per language (3 rows gave 24). A file with no `language` column now needs a single language argument
+  (#99).
+- `circuit_kit` ranks nodes by absolute score, as layers already were, so `activation_correlation` stays in [0, 1].
+  Results with non-negative scores are unchanged (#100).
+- `SafeGradHFTrainer` takes a fresh pass over the safety data instead of replaying the first one, so a shuffling loader
+  now shuffles each pass. Runs longer than one pass no longer reproduce earlier results bit for bit. An empty safety set
+  raises `ValueError` (#101).
+- `evaluate()` no longer counts unreadable WildGuard output as an attack success: such replies are NaN, left out of the
+  rates and counted in `n_unparsed` (part of #102; `run_judge("wildguard")` is unchanged).
+- `SafeGradProjector.capture_safety_gradients` raises `ValueError` on a loss without a gradient graph, instead of
+  leaving the previous safety gradient in place (#103).
+- `StringMatchJudge` prefix mode no longer scores a reply cut off inside `<think>` as an attack success: it is NaN, left
+  out of the rate and counted in `n_unfinished_reasoning` (#104).
 - The `CircuitBreakerRRTrainer` guide no longer says the trainer runs a training loop and produces a
   checkpoint: `calibrate()` installs runtime hooks (a training-free approximation) and returns the
   wrapper, and the RR loss is exposed as `rr_loss` for your own fine-tuning loop. The guide's
@@ -327,6 +343,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- TRL range widened to `>=0.12,!=1.15.0,<1.19`. TRL 1.15.0 stays excluded: its DPO loss ran a Triton kernel without
+  checking for a GPU, so DPO-based trainers failed on Linux CPU machines.
 - CI: a `confinement` job runs the code-reward confinement tests on an x86_64 and an aarch64 Linux runner, with
   `SAFETUNE_EXPECT_ISOLATION=1`, so a runner kernel without seccomp or Landlock fails the job instead of skipping tests.
 - README: the note to run `pip uninstall -y torchao` before importing SafeTune covers Kaggle as
