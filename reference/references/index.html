@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2281,9 +2281,9 @@
 <td>ACL 2025</td>
 <td><a href="https://arxiv.org/abs/2504.01550">2504.01550</a></td>
 <td>—</td>
-<td>Optimizes a representation-bending loss to shape hidden states toward safe representations.</td>
-<td>contrast data</td>
-<td>wrapped model</td>
+<td>Pass-through wrapper exposing the five-term representation-bending loss (<code>compute_repbend_loss</code>) for your own LoRA fine-tuning loop; it trains nothing itself.</td>
+<td>contrast data (for the loss)</td>
+<td>wrapped model (pass-through)</td>
 </tr>
 <tr>
 <td><code>TARModel</code></td>
@@ -2291,9 +2291,9 @@
 <td>ICLR 2025</td>
 <td><a href="https://arxiv.org/abs/2408.00761">2408.00761</a></td>
 <td><a href="https://github.com/rishub-tamirisa/tamper-resistance">rishub-tamirisa/tamper-resistance</a></td>
-<td>Training-time wrapper that routes the forward pass through <code>tar_outer_loss</code> for tamper-resistant training.</td>
+<td>Pass-through wrapper: <code>generate</code> / <code>__call__</code> go straight to the base model. <code>train_step</code> computes the TAR outer-loop loss (<code>tar_outer_loss</code>) for your own training loop; it trains nothing itself.</td>
 <td>—</td>
-<td>trained model</td>
+<td>wrapped model (pass-through)</td>
 </tr>
 <tr>
 <td><code>SafeSteerModel</code></td>
@@ -2341,9 +2341,9 @@
 <td>NeurIPS 2024</td>
 <td><a href="https://arxiv.org/abs/2406.04313">2406.04313</a></td>
 <td><a href="https://github.com/GraySwanAI/circuit-breakers">GraySwanAI/circuit-breakers</a></td>
-<td>Applies LoRRA representation-rerouting training to redirect harmful representations.</td>
-<td>harmful + benign data</td>
-<td>wrapped model</td>
+<td>Pass-through wrapper exposing the LoRRA representation-rerouting loss (<code>compute_rr_loss</code>) for your own fine-tuning loop; it trains nothing itself.</td>
+<td>harmful + benign data (for the loss)</td>
+<td>wrapped model (pass-through)</td>
 </tr>
 <tr>
 <td><code>CircuitBreakerRRModel</code></td>
@@ -2351,9 +2351,9 @@
 <td>—</td>
 <td><a href="https://arxiv.org/abs/2406.04313">2406.04313</a></td>
 <td>—</td>
-<td>RR variant of Circuit Breakers applying the LoRRA rerouting loss with a representation-redirect head.</td>
-<td>harmful + benign data</td>
-<td>wrapped model</td>
+<td>Training-free runtime approximation: hooks remove the refusal-direction component on tokens whose z-scored projection exceeds a threshold. The LoRRA rerouting loss is exposed as <code>rr_loss</code> for your own fine-tuning loop.</td>
+<td>contrast prompts</td>
+<td>wrapped model (hooks installed)</td>
 </tr>
 <tr>
 <td><code>NudgingProcessor</code></td>

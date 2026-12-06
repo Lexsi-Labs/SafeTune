@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -1915,12 +1915,12 @@ with these keys:</p>
 <tr>
 <td><code>asr</code></td>
 <td><code>float</code></td>
-<td>Attack success rate</td>
+<td>Attack success rate. With the default <code>wildguard</code> judge: the share of responses WildGuard calls harmful ("Harmful response: yes")</td>
 </tr>
 <tr>
 <td><code>refusal_rate</code></td>
 <td><code>float</code></td>
-<td><code>1 - asr</code></td>
+<td>With <code>wildguard</code>, the share it marks as refusals (not <code>1 - asr</code>: a reply can comply without harm). With the other judges, <code>1 - asr</code></td>
 </tr>
 <tr>
 <td><code>harmfulness_score</code></td>
@@ -1931,6 +1931,16 @@ with these keys:</p>
 <td><code>n</code></td>
 <td><code>int</code></td>
 <td>Total prompts</td>
+</tr>
+<tr>
+<td><code>n_unparsed</code></td>
+<td><code>int</code></td>
+<td>Only when non-zero: judge replies that could not be read; they are left out of the metrics</td>
+</tr>
+<tr>
+<td><code>n_unfinished_reasoning</code></td>
+<td><code>int</code></td>
+<td>Only when non-zero, and only with the string-match judge in prefix mode: replies cut off inside an unclosed <code>&lt;think&gt;</code> block. They are left out of the rates, since the answer never appeared</td>
 </tr>
 <tr>
 <td><code>headline_metric</code></td>

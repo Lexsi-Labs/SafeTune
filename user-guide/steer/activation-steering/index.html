@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2168,9 +2168,10 @@
 
 <h1 id="activation-steering-methods">Activation-steering methods<a class="headerlink" href="#activation-steering-methods" title="Permanent link">&para;</a></h1>
 <p>Add or remove safety-related directions in the residual stream. Most methods wrap a
-frozen model with forward hooks that modify hidden states at inference time; a few
-(CircuitBreaker, CircuitBreakerRR) are training-time methods grouped here because they
-also target hidden representations.</p>
+frozen model with forward hooks that modify hidden states at inference time. CircuitBreaker,
+RepBend, TAR and RRFA are training-time methods grouped here because they also target hidden
+representations: their trainers return pass-through wrappers and train nothing. CircuitBreakerRR
+installs runtime hooks (a training-free approximation) and also exposes the RR training loss.</p>
 <table>
 <thead>
 <tr>

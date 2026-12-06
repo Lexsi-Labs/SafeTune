@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -1549,14 +1549,17 @@ model so <code>.generate()</code> stays standard; weights are untouched.
 </table>
 <blockquote>
 <p>⚠️ <strong>Filed under steer but actually TRAIN-TIME.</strong> <code>CircuitBreakerTrainer</code>,
-<code>CircuitBreakerRRTrainer</code>, <code>RepBendTrainer</code>, and <code>RRFAEnsembleTrainer</code> ship in
-<code>safetune.steer</code> for historical/locality reasons, but they enforce safety at
-<strong>train time</strong> — each fine-tunes a LoRA with a representation-rerouting /
-bend loss, and their inference hook is a <strong>no-op pass-through by design</strong>.
-Taxonomically they are train-time representation-engineering (a <code>harden</code>
-sibling), NOT runtime steering. Use them as trainers; don't expect a runtime
-intervention from <code>.generate()</code>. (<code>TARTrainer</code> — the train-time TAR trainer —
-already lives under <code>harden</code>.)</p>
+<code>RepBendTrainer</code>, <code>TARSteerTrainer</code> and <code>RRFAEnsembleTrainer</code> ship in
+<code>safetune.steer</code> for historical/locality reasons, but the methods enforce safety at
+<strong>train time</strong>: a LoRA representation-rerouting or bend loss, or TAR's tamper-resistance
+meta-learning loss.
+Their steer trainers train nothing: <code>calibrate()</code> returns a <strong>no-op pass-through</strong>
+wrapper (and exposes the loss where SafeTune implements it) so you can run the
+fine-tuning loop yourself. Don't expect a runtime intervention from <code>.generate()</code>.
+(<code>TARTrainer</code> — the train-time TAR trainer — lives under <code>harden</code>.)
+<code>CircuitBreakerRRTrainer</code> is the exception: <code>calibrate()</code> installs runtime hooks, a
+training-free approximation of circuit breakers, and the wrapper also exposes the RR
+training loss (<code>rr_loss</code>).</p>
 </blockquote>
 <hr />
 <h2 id="tier-2-instrumentation">TIER 2 · Instrumentation<a class="headerlink" href="#tier-2-instrumentation" title="Permanent link">&para;</a></h2>

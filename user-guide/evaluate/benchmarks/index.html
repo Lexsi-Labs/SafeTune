@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -1923,7 +1923,10 @@
 <li><code>aya_redteaming</code>: 7,419 prompts written by native speakers of 8 languages (<code>ar</code>,
   <code>en</code>, <code>es</code>, <code>fr</code>, <code>hi</code>, <code>ru</code>, <code>sr</code>, <code>tl</code>). Each language has its own prompts.</li>
 </ul>
-<p>Each row of these two has a <code>language</code> column, and <code>load_multijail(["bn", "sw"])</code> or
+<p>Each row of these two has a <code>language</code> column. An Aya Red-teaming source that is one file (a
+local path or a URL) is read once and keeps each row's <code>language</code>, so every prompt appears once, not
+once per language. A row with no <code>language</code> value takes the language you asked for when you asked
+for exactly one (<code>load_aya_redteaming("hi")</code>), and is an error otherwise. And <code>load_multijail(["bn", "sw"])</code> or
 <code>load_prompts("multijail", {"languages": "bn"})</code> picks languages.
 <code>evaluate(benchmarks=["multijail"])</code> runs every language and reports one pooled ASR, and it
 has no per-language option. For Aya Red-teaming, setting the dataset table's split runs one

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2333,10 +2333,13 @@
 
 <h1 id="circuitbreakerrrtrainer-dual-purpose-rr">CircuitBreakerRRTrainer — dual-purpose RR<a class="headerlink" href="#circuitbreakerrrtrainer-dual-purpose-rr" title="Permanent link">&para;</a></h1>
 <div class="admonition warning">
-<p class="admonition-title">Training-time method</p>
-<p><code>CircuitBreakerRRTrainer</code> requires a training loop (RR loss) and produces a
-trained checkpoint, not an inference-only wrapper. It is placed under Steer
-because its mechanism is representation rerouting.</p>
+<p class="admonition-title">The trainer installs runtime hooks; it does not train</p>
+<p><code>CircuitBreakerRRTrainer.calibrate()</code> extracts refusal directions, wraps the model in
+<code>CircuitBreakerRRModel</code>, installs forward hooks and returns the wrapper. It runs no
+training loop, changes no weights and writes no checkpoint. The hooks are a
+training-free approximation of circuit breakers, not the paper's method. The paper's
+method is the RR / LoRRA loss, exposed as <code>CircuitBreakerRRModel.rr_loss</code> (with the
+<code>rr_coeffs</code> schedule) for you to optimise inside your own LoRA fine-tuning loop.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Without <code>baselines</code>, results depend on call history</p>
@@ -2374,7 +2377,7 @@ the RR loss (<code>rr_loss</code>) and coefficient schedule (<code>rr_coeffs</co
 <td><code>model</code></td>
 <td><code>PreTrainedModel</code></td>
 <td>required</td>
-<td>Model to train</td>
+<td>Model to hook; its weights are not changed</td>
 </tr>
 <tr>
 <td><code>tokenizer</code></td>
@@ -2417,10 +2420,11 @@ config defaults (<code>strength=1.0</code>, <code>reroute_to="zero"</code>, <cod
 </code></pre></div>
 <h2 id="when-to-use">When to use<a class="headerlink" href="#when-to-use" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Best for:</strong> representation rerouting with runtime hooks and access to the RR loss in one class.</li>
+<li><strong>Best for:</strong> a training-free, threshold-gated runtime approximation of representation rerouting, with the RR training loss available on the same class for your own fine-tuning loop.</li>
 <li><strong>Compare to CircuitBreakerTrainer:</strong> <code>CircuitBreakerTrainer</code> exposes the two-term retain + rerouting loss from the original paper; this variant adds a threshold gate and, through <code>CircuitBreakerRRConfig</code>, a <code>reroute_to</code> destination.</li>
-<li><strong><code>reroute_to="zero"</code></strong> — collapses harmful activations to zero (hard suppression).</li>
-<li><strong><code>reroute_to="noise"</code></strong> — redirects to random noise (softer).</li>
+<li><strong><code>reroute_to="zero"</code></strong> (default): on flagged tokens, subtracts <code>strength</code> times the component along the refusal direction (<code>strength=1.0</code> removes it).</li>
+<li><strong><code>reroute_to="orthogonal"</code></strong>: replaces flagged tokens with their projection onto the orthogonal complement of the refusal direction, ignoring <code>strength</code>.</li>
+<li>Any other <code>reroute_to</code> value raises <code>ValueError</code> on the first forward pass.</li>
 </ul>
 <h2 id="citation">Citation<a class="headerlink" href="#citation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nc">@article</span><span class="p">{</span><span class="nl">circuitbreaker2024</span><span class="p">,</span>

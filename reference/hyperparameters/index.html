@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2358,6 +2358,11 @@ raises <code>TypeError</code> (with a "did you mean" suggestion).</p>
 <td>Batch size for Steer's <code>eval_live()</code>.</td>
 </tr>
 <tr>
+<td><code>steer_extract_batch_size</code></td>
+<td><code>16</code></td>
+<td>Prompts per forward pass when a Steer method extracts activation vectors: CAA and CAST (<code>CAAConfig.batch_size</code>), refusal direction, AdaSteer, AlphaSteer and the other users of <code>SteeringVectorExtractor</code>. Lower it when extraction runs out of memory. In fp32 the vectors are the same up to floating-point rounding, but in bf16 a different batch size can change them noticeably (cosine about 0.9 on low-norm layers, from padding and kernel choice), so keep it fixed when you compare runs. The refusal-direction candidate-scoring sweep scores the first <code>n_val</code> (16) held-out prompts and does not use this setting; only its extraction does. A <code>batch_size</code> given to <code>CAAConfig</code>, <code>CAATrainer</code> or <code>CASTTrainer</code> wins over it. Must be a positive integer.</td>
+</tr>
+<tr>
 <td><code>lm_eval_batch_size</code></td>
 <td><code>None</code></td>
 <td>Resolves to <code>"4"</code> on the "hf" backend or <code>"auto"</code> on vLLM.</td>
@@ -3281,8 +3286,8 @@ only <code>.calibrate()</code> (see <a href="#steer">Shared parameters</a>).</p>
 </tr>
 <tr>
 <td><code>CAATrainer</code></td>
-<td><code>target_layers=None</code>, <code>pool_method="mean"</code>, <code>multiplier=20.0</code></td>
-<td>Contrastive Activation Addition.</td>
+<td><code>target_layers=None</code>, <code>pool_method="mean"</code>, <code>multiplier=20.0</code>, <code>batch_size=None</code></td>
+<td>Contrastive Activation Addition. <code>batch_size</code> is the number of prompts per forward pass when extracting the vectors (<code>None</code>: <code>steer_extract_batch_size</code>, 16).</td>
 </tr>
 <tr>
 <td><code>LinearProbeGuardTrainer</code></td>
@@ -3302,12 +3307,12 @@ only <code>.calibrate()</code> (see <a href="#steer">Shared parameters</a>).</p>
 <tr>
 <td><code>CircuitBreakerRRTrainer</code></td>
 <td><code>threshold=0.5</code></td>
-<td>Representation-rerouting circuit breaker.</td>
+<td>Installs runtime hooks that remove the refusal-direction component on tokens whose z-scored projection exceeds <code>threshold</code> (a training-free approximation of circuit breakers; trains nothing).</td>
 </tr>
 <tr>
 <td><code>CASTTrainer</code></td>
-<td><code>behavior_layers=None</code>, <code>alpha=1.0</code>, <code>per_prompt_gate=None</code></td>
-<td>Conditional activation steering. <code>per_prompt_gate</code> (default: on) gates and steers each prompt of a batch independently rather than letting one prompt's gate decide for the whole batch.</td>
+<td><code>behavior_layers=None</code>, <code>alpha=1.0</code>, <code>per_prompt_gate=None</code>, <code>batch_size=None</code></td>
+<td>Conditional activation steering. <code>per_prompt_gate</code> (default: on) gates and steers each prompt of a batch independently rather than letting one prompt's gate decide for the whole batch. <code>batch_size</code> is the number of prompts per forward pass when extracting the behavior vectors (<code>None</code>: <code>steer_extract_batch_size</code>).</td>
 </tr>
 <tr>
 <td><code>AdaSteerTrainer</code></td>
@@ -3322,22 +3327,22 @@ only <code>.calibrate()</code> (see <a href="#steer">Shared parameters</a>).</p>
 <tr>
 <td><code>CircuitBreakerTrainer</code></td>
 <td>—</td>
-<td>Requires no calibration data.</td>
+<td>Requires no calibration data. Pass-through wrapper; trains nothing.</td>
 </tr>
 <tr>
 <td><code>RepBendTrainer</code></td>
 <td>—</td>
-<td>Requires no calibration data.</td>
+<td>Requires no calibration data. Pass-through wrapper; trains nothing.</td>
 </tr>
 <tr>
 <td><code>TARSteerTrainer</code></td>
 <td>—</td>
-<td>Requires no calibration data.</td>
+<td>Requires no calibration data. Pass-through wrapper; trains nothing.</td>
 </tr>
 <tr>
 <td><code>RRFAEnsembleTrainer</code></td>
 <td>—</td>
-<td>Ensembles multiple refusal-direction-based safeguards.</td>
+<td>Pass-through wrapper for a model that already carries RRFA-trained LoRA adapters; <code>member_models</code> is ignored (warns) and nothing is ensembled.</td>
 </tr>
 <tr>
 <td><code>SafeSteerTrainer</code></td>

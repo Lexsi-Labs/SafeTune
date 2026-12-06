@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2348,7 +2348,8 @@ comparator-direction) triple that best separates the target category from others
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">chat_template</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">per_prompt_gate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
 </code></pre></div>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
@@ -2402,6 +2403,12 @@ comparator-direction) triple that best separates the target category from others
 <td><code>bool \| None</code></td>
 <td><code>None</code></td>
 <td>Gate and steer each prompt of a batch separately (<code>CASTModel(per_prompt_gate=...)</code>). <code>False</code>: the first prompt decides for the whole batch. <code>None</code> is <code>True</code> unless <code>configure(legacy_cast_gate=True)</code></td>
+</tr>
+<tr>
+<td><code>batch_size</code></td>
+<td><code>int \| None</code></td>
+<td><code>None</code></td>
+<td>Prompts per forward pass when extracting the behavior vectors (<code>CAAConfig.batch_size</code>). <code>None</code> takes <code>safetune.configure(steer_extract_batch_size=...)</code>, 16 unless configured. Lower it if extraction runs out of memory</td>
 </tr>
 </tbody>
 </table>

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -1932,7 +1932,8 @@ file, or a dataset folder such as a CuratorKIT export with its config name:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="s2">"./curated_out"</span><span class="p">,</span> <span class="n">dataset_config</span><span class="o">=</span><span class="s2">"sft_sharegpt"</span><span class="p">)</span>
 </code></pre></div>
 <p>The checkpoint folder gets a <code>lexsi_provenance.json</code> that records the model and
-dataset it came from (and the CuratorKIT export's own provenance), and
+dataset it came from (and the CuratorKIT export's own provenance), plus the tokenizer
+it was given (<code>params["tokenizer"]</code>), and
 <code>safetune.push_to_hub(path, "org/name")</code> uploads it.</p>
 <p><code>train()</code> wraps the model in a LoRA adapter, runs the method, merges the adapter
 and returns the path of the saved checkpoint.</p>

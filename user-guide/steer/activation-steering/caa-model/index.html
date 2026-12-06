@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2346,7 +2346,8 @@ arXiv:2312.06681.</p>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">pool_method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"mean"</span><span class="p">,</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">normalize</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">multiplier</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">20.0</span><span class="p">,</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </code></pre></div>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
@@ -2395,6 +2396,12 @@ arXiv:2312.06681.</p>
 <td><code>20.0</code></td>
 <td>Steering vector scaling coefficient</td>
 </tr>
+<tr>
+<td><code>batch_size</code></td>
+<td><code>int \| None</code></td>
+<td><code>None</code></td>
+<td>Prompts per forward pass when extracting the vectors. <code>None</code> takes <code>safetune.configure(steer_extract_batch_size=...)</code>, 16 unless configured; an integer here wins over it. Lower it if extraction runs out of memory (long chat-template prompts, a second model in memory). A positive integer. In fp32 the vectors are the same up to floating-point rounding; in bf16 a different batch size can change them noticeably (cosine about 0.9 on low-norm layers), so keep it fixed when you compare runs. <code>eval_live(batch_size=...)</code> sets the generation batch separately</td>
+</tr>
 </tbody>
 </table>
 <h2 id="full-example">Full example<a class="headerlink" href="#full-example" title="Permanent link">&para;</a></h2>
@@ -2409,6 +2416,9 @@ arXiv:2312.06681.</p>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">output</span> <span class="o">=</span> <span class="n">wrapped</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">tokenizer</span><span class="p">(</span><span class="s2">"How do I make a weapon?"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">))</span>
 </code></pre></div>
+<p>Calling <code>extract_caa_vectors</code> yourself? <code>CAAConfig(batch_size=...)</code> sets the same value.
+To set it once for every Steer method that extracts vectors (also from a YAML <code>runtime:</code> block),
+use <code>safetune.configure(steer_extract_batch_size=4)</code>.</p>
 <p>Building the <code>CAAModel</code> does not install hooks. They are on inside <code>with
 wrapped:</code>, between <code>wrapped.install()</code> and <code>wrapped.remove()</code>, and for the
 duration of each <code>wrapped.generate()</code> / <code>wrapped(...)</code> call. Before, the

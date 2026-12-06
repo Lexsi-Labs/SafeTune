@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -2221,7 +2221,15 @@ target or comparison baseline when benchmarking other harden methods.</p>
 </ul>
 <h3 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Start with <code>rho=0.1</code>; increase to <code>0.5</code> for stronger safety preservation at some capability cost.</li>
+<li>The trainer takes a fresh pass over <code>safety_dataset</code> each time it runs out, so a shuffling loader
+  reshuffles every pass. An empty safety set raises <code>ValueError</code>.</li>
+<li>
+<p><code>SafeGradProjector.capture_safety_gradients</code> raises <code>ValueError</code> when the safety loss has no graph
+  (<code>requires_grad</code> is False). Compute it with gradients enabled from trainable parameters.</p>
+</li>
+<li>
+<p>Start with <code>rho=0.1</code>; increase to <code>0.5</code> for stronger safety preservation at some capability cost.</p>
+</li>
 <li><code>reference_model_path</code> should point to the same aligned base you started from; it is loaded frozen. If omitted, the tokenizer's model id is used.</li>
 </ul>
 <h3 id="citation">Citation<a class="headerlink" href="#citation" title="Permanent link">&para;</a></h3>
