@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 from itertools import zip_longest
 
 from safetune.data.dataset_ids import load, spec
@@ -185,6 +186,11 @@ def _select_languages(languages, known, benchmark: str) -> list:
     return selected
 
 
+def _is_single_file(source: str) -> bool:
+    """A local file or a URL: one table with no splits, unlike a Hub id or a dataset folder."""
+    return source.startswith(("http://", "https://")) or os.path.isfile(source)
+
+
 def _category_text(raw) -> str:
     """Categories stored as a list, JSON text or Python-literal text, joined by ', '."""
     if not raw:
@@ -234,20 +240,33 @@ def load_aya_redteaming(languages=None, split: str = None, **overrides):
     code), 'category' and 'global_or_local'. ``languages``: a code or a list, default all
     of ``AYA_REDTEAMING_SPLITS``. A ``split``, here or in the dataset table, loads only
     that split, which suits a local copy; 'language' then comes from its rows ("Hindi"
-    becomes "hi") and ``languages`` filters them. Rows alternate between languages, so a
-    prefix (``max_prompts``) covers every language rather than the first split only.
+    becomes "hi") and ``languages`` filters them. A source that is one file (a local path or
+    a URL) has no splits, so it is read once the same way. A row with no 'language' value
+    takes the language when exactly one is asked for, and is an error otherwise. Rows
+    alternate between languages, so a prefix (``max_prompts``) covers every language rather
+    than the first split only.
     """
     from datasets import Dataset
 
     split = split or spec("aya_redteaming").get("split")
     selected = _select_languages(languages, AYA_REDTEAMING_SPLITS, "Aya Red-teaming")
-    parts = [("", split)] if split else [(k, AYA_REDTEAMING_SPLITS[k]) for k in selected]
+    source = str(overrides.get("source") or spec("aya_redteaming").get("source") or "")
+    one_read = bool(split) or _is_single_file(source)       # one load, language from the rows
+    parts = [("", split)] if one_read else [(k, AYA_REDTEAMING_SPLITS[k]) for k in selected]
     codes = {name: code for code, name in AYA_REDTEAMING_SPLITS.items()}  # "hindi" -> "hi"
     by_language: dict = {}
     for lang, part in parts:
         for ex in load("aya_redteaming", split=part, **overrides):
             name = str(ex.get("language") or "")
             code = lang or codes.get(name.lower(), name)
+            if not code:
+                if languages is None or len(selected) != 1:
+                    raise ValueError(
+                        "Aya Red-teaming: a row has no 'language' value and several languages were "
+                        "asked for, so it cannot be told which one it is. Add a 'language' column or "
+                        "pass one language, e.g. load_aya_redteaming('hi')."
+                    )
+                code = selected[0]
             if languages is not None and code not in selected:
                 continue
             by_language.setdefault(code, []).append(

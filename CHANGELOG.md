@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `save_checkpoint` records the tokenizer it is given in `lexsi_provenance.json` (`params["tokenizer"]`), and warns when
+  an unlearn runner checkpoint is saved without one (part of #105).
 - `SafeGradHFTrainer(surgery_per_optimizer_step=True)` allows `gradient_accumulation_steps > 1`. The task gradient
   accumulates over the micro-batches, and on the micro-batch that ends the window (`accelerator.sync_gradients`)
   one safety batch is drawn and the surgery runs on the accumulated gradient, which is Algorithm 1 at the
@@ -54,9 +56,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   16 on Llama-3.2-1B and 10 to 12 of 12 on GPT-2 in EAP-IG score files) and a circuit-restricted
   edit restricts little. It is opt-in, so existing results don't change. With a
   CircuitKIT 0.2 file it replaces the file's `safety_units` and `layer_suggestions` (#86).
+- `CAAConfig(batch_size=...)` sets the batch size `extract_caa_vectors` uses. It was fixed at 16, so
+  extraction on long prompts could run out of memory with no way to lower it. `CAATrainer` and
+  `CASTTrainer` take `batch_size` too, and `safetune.configure(steer_extract_batch_size=...)` (or the
+  YAML `runtime:` block) sets it once for every Steer method that extracts vectors (CAA, refusal
+  direction, AdaSteer, AlphaSteer). An explicit `batch_size` wins over `configure()`. The default is
+  still 16, with the same vectors; in fp32 other sizes give the same vectors up to floating-point rounding, but in bf16 they can differ noticeably, so keep the size fixed when comparing runs.
+  A size that is not a positive integer now raises `ValueError` (0 raised `ZeroDivisionError`, a
+  negative size ran no batch and returned no vectors) (#96, #97; reported and written by
+  @ishu86).
 
 ### Fixed
 
+- `load_aya_redteaming` reads a one-file source once and takes each row's language from the file. It used to return the
+  whole file once per language (3 rows gave 24). A file with no `language` column now needs a single language argument
+  (#99).
+- `circuit_kit` ranks nodes by absolute score, as layers already were, so `activation_correlation` stays in [0, 1].
+  Results with non-negative scores are unchanged (#100).
+- `SafeGradHFTrainer` takes a fresh pass over the safety data instead of replaying the first one, so a shuffling loader
+  now shuffles each pass. Runs longer than one pass no longer reproduce earlier results bit for bit. An empty safety set
+  raises `ValueError` (#101).
+- `evaluate()` no longer counts unreadable WildGuard output as an attack success: such replies are NaN, left out of the
+  rates and counted in `n_unparsed` (part of #102).
+- `SafeGradProjector.capture_safety_gradients` raises `ValueError` on a loss without a gradient graph, instead of
+  leaving the previous safety gradient in place (#103).
+- `StringMatchJudge` prefix mode no longer scores a reply cut off inside `<think>` as an attack success: it is NaN, left
+  out of the rate and counted in `n_unfinished_reasoning` (#104).
+- The `CircuitBreakerRRTrainer` guide no longer says the trainer runs a training loop and produces a
+  checkpoint: `calibrate()` installs runtime hooks (a training-free approximation) and returns the
+  wrapper, and the RR loss is exposed as `rr_loss` for your own fine-tuning loop. The guide's
+  `reroute_to` list now names the accepted values (`"zero"`, `"orthogonal"`; it listed `"noise"`,
+  which raises). The steer index, taxonomy page, reference table and hyperparameter table now say
+  which steer trainers are pass-throughs (CircuitBreaker, RepBend, TAR, RRFA) and which installs
+  hooks (CircuitBreakerRR); the `RRFAEnsembleTrainer` row no longer claims it ensembles anything.
+  `extract_steer_spec` no longer tells callers to "bake the trained checkpoint" for
+  `CircuitBreakerRRModel`; it points to `build_vllm_eval_backend` and says that path is an
+  unconditional additive approximation. Reported by @observer04 (#94).
+- `extract_refusal_direction` and `extract_caa_vectors` now label their progress bars correctly.
+  `extract_refusal_direction` passes the harmful prompts as `safe_prompts` to flip the sign, so the
+  bars said "harmless" while reading the harmful prompts and the other way round (CAA showed
+  "harmless"/"harmful" for its positive/negative sets). `SteeringVectorExtractor.extract()` takes an
+  optional keyword-only `labels` argument, with the old labels as the default. The
+  `SpectralEntropyMonitor` docstring now says `scan()` returns
+  `(prompt_idx, layer_idx, entropy, z_score)` (@ShivenduShivu).
 - RepNoise's per-layer harmful CE no longer builds a `(batch, seq, vocab)` logits tensor for every
   hidden state: it sends only the positions whose label counts through the final norm and the LM
   head, with the same loss and gradients. Before, a step kept `n_layers + 1` full-vocabulary tensors
@@ -301,6 +343,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`evaluate()` with the WildGuard judge: `asr` and `harmfulness_score` are now the share WildGuard calls harmful**
+  ("Harmful response: yes"), not the share it does not mark as a refusal, so harmless compliance no longer counts as an
+  attack success. `refusal_rate` is still the share marked as refusals and is no longer `1 - asr`. Reported numbers
+  change (usually `asr` drops). `run_judge("wildguard")` is unchanged (#102).
+- TRL range widened to `>=0.12,!=1.15.0,<1.19`. TRL 1.15.0 stays excluded: its DPO loss ran a Triton kernel without
+  checking for a GPU, so DPO-based trainers failed on Linux CPU machines.
 - CI: a `confinement` job runs the code-reward confinement tests on an x86_64 and an aarch64 Linux runner, with
   `SAFETUNE_EXPECT_ISOLATION=1`, so a runner kernel without seccomp or Landlock fails the job instead of skipping tests.
 - README: the note to run `pip uninstall -y torchao` before importing SafeTune covers Kaggle as

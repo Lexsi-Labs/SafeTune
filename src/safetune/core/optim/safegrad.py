@@ -141,10 +141,17 @@ class SafeGradProjector:
         """
         Backpropagates the given safety loss and stores the exact gradient vector
         for each trainable parameter. Gradients on the model are then zeroed.
+
+        Raises ``ValueError`` when the loss has no graph (``requires_grad`` is False). Any gradient
+        captured earlier is dropped first, so a caller that catches the error and goes on gets no
+        surgery rather than a projection against a stale gradient.
         """
+        self.safety_grads = {}
         if not safety_loss.requires_grad:
-            logger.warning("SafeGrad: Provided safety_loss does not require gradients. Skipping capture.")
-            return
+            raise ValueError(
+                "SafeGrad: the safety loss does not require grad (it has no graph), so no safety "
+                "gradient was captured. Compute it with gradients enabled from trainable parameters."
+            )
 
         trainable_params = [p for p in self.model.parameters() if p.requires_grad]
 

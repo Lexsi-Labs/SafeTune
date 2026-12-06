@@ -87,6 +87,11 @@ trainer.train(train_dataset, safety_dataset=safety_dataset)
 
 ### Tips
 
+- The trainer takes a fresh pass over `safety_dataset` each time it runs out, so a shuffling loader
+  reshuffles every pass. An empty safety set raises `ValueError`.
+- `SafeGradProjector.capture_safety_gradients` raises `ValueError` when the safety loss has no graph
+  (`requires_grad` is False). Compute it with gradients enabled from trainable parameters.
+
 - Start with `rho=0.1`; increase to `0.5` for stronger safety preservation at some capability cost.
 - `reference_model_path` should point to the same aligned base you started from; it is loaded frozen. If omitted, the tokenizer's model id is used.
 
