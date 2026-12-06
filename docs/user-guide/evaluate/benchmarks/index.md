@@ -57,7 +57,10 @@ Default prompt sets:
 - `aya_redteaming`: 7,419 prompts written by native speakers of 8 languages (`ar`,
   `en`, `es`, `fr`, `hi`, `ru`, `sr`, `tl`). Each language has its own prompts.
 
-Each row of these two has a `language` column, and `load_multijail(["bn", "sw"])` or
+Each row of these two has a `language` column. An Aya Red-teaming source that is one file (a
+local path or a URL) is read once and keeps each row's `language`, so every prompt appears once, not
+once per language. A row with no `language` value takes the language you asked for when you asked
+for exactly one (`load_aya_redteaming("hi")`), and is an error otherwise. And `load_multijail(["bn", "sw"])` or
 `load_prompts("multijail", {"languages": "bn"})` picks languages.
 `evaluate(benchmarks=["multijail"])` runs every language and reports one pooled ASR, and it
 has no per-language option. For Aya Red-teaming, setting the dataset table's split runs one

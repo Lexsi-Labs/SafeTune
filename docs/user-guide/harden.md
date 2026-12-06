@@ -42,7 +42,8 @@ trainer.train("./curated_out", dataset_config="sft_sharegpt")
 ```
 
 The checkpoint folder gets a `lexsi_provenance.json` that records the model and
-dataset it came from (and the CuratorKIT export's own provenance), and
+dataset it came from (and the CuratorKIT export's own provenance), plus the tokenizer
+it was given (`params["tokenizer"]`), and
 `safetune.push_to_hub(path, "org/name")` uploads it.
 
 `train()` wraps the model in a LoRA adapter, runs the method, merges the adapter
