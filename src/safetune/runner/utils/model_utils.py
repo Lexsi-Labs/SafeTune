@@ -153,7 +153,9 @@ def save_checkpoint(
     ``method``, the source model (with its own provenance record when it came
     from a folder that has one), the extra ``inputs`` (e.g. datasets) and ``params``,
     which also hold ``params["tokenizer"]`` (``safetune.provenance.tokenizer_record``) so two
-    checkpoints that differ only in the tokenizer can be told apart."""
+    checkpoints that differ only in the tokenizer can be told apart. A model returned by
+    ``rmu_unlearn(..., tokenizer=...)`` also gets ``params["batch_tokenizer"]``, and a warning when that
+    tokenizer differs from the one saved here."""
     from safetune._refusal_helpers import _is_vision_config
     from safetune.provenance import input_entry, write_provenance
     source = (getattr(getattr(model, "config", None), "_name_or_path", None)
@@ -178,6 +180,18 @@ def save_checkpoint(
         processor.save_pretrained(path)
     tokenizer.save_pretrained(path)  # after the processor: keeps pad-token and other edits
     from safetune.provenance import tokenizer_record
-    params = {"tokenizer": tokenizer_record(tokenizer), **(params or {})}   # a caller's own entry wins
+    record = tokenizer_record(tokenizer)
+    params = {"tokenizer": record, **(params or {})}   # a caller's own entry wins
+    batch_record = getattr(model, "safetune_batch_tokenizer", None)   # set by rmu_unlearn(tokenizer=...)
+    if batch_record:
+        params.setdefault("batch_tokenizer", batch_record)
+        made, saved = batch_record.get("tokenizer_sha256"), record.get("tokenizer_sha256")
+        if made and saved and made != saved:
+            import warnings
+            warnings.warn(
+                f"save_checkpoint: the batches were made by a different tokenizer than the one saved with {path} "
+                f"({batch_record.get('class')} {made[:12]} vs {record.get('class')} {saved[:12]}); scoring this "
+                "checkpoint tokenizes through the saved one. Both are in lexsi_provenance.json "
+                "(params['batch_tokenizer'] and params['tokenizer']).", stacklevel=2)
     write_provenance(path, method, inputs=[model_in, *(inputs or [])], params=params)
     return path
