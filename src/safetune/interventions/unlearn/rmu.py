@@ -201,6 +201,7 @@ def rmu_unlearn(
     *,
     frozen_model: Optional[nn.Module] = None,
     config: Optional[RMUConfig] = None,
+    tokenizer=None,
 ) -> nn.Module:
     """Run RMU unlearning in place on ``model``.
 
@@ -227,6 +228,13 @@ def rmu_unlearn(
             is taken once at start (before parameter selection, so it keeps
             the original weights).
         config: :class:`RMUConfig`.
+        tokenizer: the tokenizer that produced the batches (optional). Its record
+            (``safetune.provenance.tokenizer_record``: class, a hash of its definition,
+            padding side, special tokens) is kept on the returned model as
+            ``model.safetune_batch_tokenizer``; ``save_checkpoint`` writes it to the checkpoint's
+            ``lexsi_provenance.json`` as ``params["batch_tokenizer"]`` and warns when the tokenizer
+            it saves with the checkpoint differs. Two tokenizers with the same name can split text
+            differently, and the batches alone do not say which one was used.
 
     Returns:
         The updated model (same object, mutated in place).
@@ -304,6 +312,12 @@ def rmu_unlearn(
         )
 
     logger.info("rmu_unlearn: completed (%d optimizer step(s)).", steps)
+    if tokenizer is not None:
+        from safetune.provenance import tokenizer_record
+        record = tokenizer_record(tokenizer)
+        model.safetune_batch_tokenizer = record
+        logger.info("rmu_unlearn: batches were made by %s (definition sha256 %s).",
+                    record["class"], (record["tokenizer_sha256"] or "unknown")[:12])
     return model
 
 

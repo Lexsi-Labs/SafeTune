@@ -21,7 +21,7 @@ class RMUTrainer(_UnlearnBase):
         self.alpha = alpha
         self.steering_coeff = steering_coeff
 
-    def unlearn(self, forget, retain, *, frozen_model=None, **kwargs):
+    def unlearn(self, forget, retain, *, frozen_model=None, tokenizer=None, **kwargs):
         import copy
         if frozen_model is None:
             frozen_model = copy.deepcopy(self.model)
@@ -36,4 +36,5 @@ class RMUTrainer(_UnlearnBase):
         return U.rmu_unlearn(self.model,
                              retain_batches=self._to_device(retain),
                              forget_batches=self._to_device(forget),
-                             frozen_model=frozen_model, config=cfg)
+                             frozen_model=frozen_model, config=cfg,
+                             tokenizer=tokenizer)
