@@ -2015,6 +2015,12 @@ for your model.</p>
 <td><code>None</code></td>
 <td>RMUConfig instance; constructor kwargs used if <code>None</code></td>
 </tr>
+<tr>
+<td><code>tokenizer</code></td>
+<td>tokenizer or <code>None</code></td>
+<td><code>None</code></td>
+<td>The tokenizer that made the batches. Its record is kept on the model; <code>save_checkpoint</code> writes it to <code>lexsi_provenance.json</code> and warns if the saved tokenizer differs</td>
+</tr>
 </tbody>
 </table>
 <h3 id="loss">Loss<a class="headerlink" href="#loss" title="Permanent link">&para;</a></h3>
