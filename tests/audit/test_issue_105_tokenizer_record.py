@@ -118,9 +118,9 @@ def test_the_unlearn_runner_warns_and_says_where_the_tokenizer_came_from(tmp_pat
     assert "tokenizer_source" not in _provenance(path)["params"]
 
 
-def _rmu(tokenizer):
+def _rmu(tokenizer, model=None):
     from safetune.unlearn import RMUConfig, rmu_unlearn
-    model = _model()
+    model = _model() if model is None else model
     ids = _tok(True)("the year was 2026 .", return_tensors="pt")["input_ids"]
     batches = [{"input_ids": ids}]
     cfg = RMUConfig(layer_id=0, update_layer_ids=[0], max_num_batches=1)
@@ -133,6 +133,13 @@ def test_rmu_unlearn_records_the_tokenizer_that_made_the_batches():
     model = _rmu(tok)
     assert model.safetune_batch_tokenizer == tokenizer_record(tok)
     assert not hasattr(_rmu(None), "safetune_batch_tokenizer")        # optional: nothing changes without it
+
+
+def test_a_later_run_without_a_tokenizer_drops_the_earlier_record(tmp_path):
+    model = _rmu(None, _rmu(_tok(True)))
+    assert not hasattr(model, "safetune_batch_tokenizer")
+    path = save_checkpoint(model, _tok(False), "rerun", out_dir=str(tmp_path), method="unlearn.RMUTrainer")
+    assert "batch_tokenizer" not in _provenance(path)["params"]
 
 
 def test_the_checkpoint_keeps_the_batch_tokenizer_and_warns_when_the_saved_one_differs(tmp_path):

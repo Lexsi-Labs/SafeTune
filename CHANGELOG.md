@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `rmu_unlearn(..., tokenizer=...)` and `RMUTrainer.unlearn(..., tokenizer=...)` record which tokenizer
+  made the batches. `save_checkpoint` writes the record to `lexsi_provenance.json` as
+  `params["batch_tokenizer"]` and warns when the tokenizer saved with the checkpoint differs (#105, part).
 - `save_checkpoint` records the tokenizer it is given in `lexsi_provenance.json` (`params["tokenizer"]`), and warns when
   an unlearn runner checkpoint is saved without one (part of #105).
 - `SafeGradHFTrainer(surgery_per_optimizer_step=True)` allows `gradient_accumulation_steps > 1`. The task gradient

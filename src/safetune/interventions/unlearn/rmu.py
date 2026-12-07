@@ -312,6 +312,7 @@ def rmu_unlearn(
         )
 
     logger.info("rmu_unlearn: completed (%d optimizer step(s)).", steps)
+    model.__dict__.pop("safetune_batch_tokenizer", None)   # an earlier run's record does not describe this one
     if tokenizer is not None:
         from safetune.provenance import tokenizer_record
         record = tokenizer_record(tokenizer)

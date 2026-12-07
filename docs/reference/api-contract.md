@@ -67,7 +67,7 @@ __all__ = [
     "gradient_ascent_unlearn", "scrub_unlearn", ...
 ]
 def rmu_unlearn(model, retain_batches, forget_batches,
-                *, frozen_model=None, config=None) -> nn.Module:
+                *, frozen_model=None, config=None, tokenizer=None) -> nn.Module:
 ```
 
 #### `safetune.steer` — Inference-time steering
