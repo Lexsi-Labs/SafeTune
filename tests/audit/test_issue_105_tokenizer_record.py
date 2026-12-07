@@ -116,3 +116,52 @@ def test_the_unlearn_runner_warns_and_says_where_the_tokenizer_came_from(tmp_pat
         path = trainer.save_checkpoint(trainer.model, tokenizer=_tok(False), name="explicit")
     assert "no tokenizer passed" not in caplog.text
     assert "tokenizer_source" not in _provenance(path)["params"]
+
+
+def _rmu(tokenizer, model=None):
+    from safetune.unlearn import RMUConfig, rmu_unlearn
+    model = _model() if model is None else model
+    ids = _tok(True)("the year was 2026 .", return_tensors="pt")["input_ids"]
+    batches = [{"input_ids": ids}]
+    cfg = RMUConfig(layer_id=0, update_layer_ids=[0], max_num_batches=1)
+    return rmu_unlearn(model, retain_batches=batches, forget_batches=batches, config=cfg,
+                       tokenizer=tokenizer)
+
+
+def test_rmu_unlearn_records_the_tokenizer_that_made_the_batches():
+    tok = _tok(True)
+    model = _rmu(tok)
+    assert model.safetune_batch_tokenizer == tokenizer_record(tok)
+    assert not hasattr(_rmu(None), "safetune_batch_tokenizer")        # optional: nothing changes without it
+
+
+def test_a_later_run_without_a_tokenizer_drops_the_earlier_record(tmp_path):
+    model = _rmu(None, _rmu(_tok(True)))
+    assert not hasattr(model, "safetune_batch_tokenizer")
+    path = save_checkpoint(model, _tok(False), "rerun", out_dir=str(tmp_path), method="unlearn.RMUTrainer")
+    assert "batch_tokenizer" not in _provenance(path)["params"]
+
+
+def test_the_checkpoint_keeps_the_batch_tokenizer_and_warns_when_the_saved_one_differs(tmp_path):
+    model = _rmu(_tok(True))
+    with pytest.warns(UserWarning, match="different tokenizer"):
+        path = save_checkpoint(model, _tok(False), "mismatch", out_dir=str(tmp_path), method="unlearn.RMUTrainer")
+    p = _provenance(path)["params"]
+    assert p["batch_tokenizer"]["tokenizer_sha256"] != p["tokenizer"]["tokenizer_sha256"]
+
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                               # the same tokenizer: no warning
+        path = save_checkpoint(model, _tok(True), "match", out_dir=str(tmp_path), method="unlearn.RMUTrainer")
+    p = _provenance(path)["params"]
+    assert p["batch_tokenizer"]["tokenizer_sha256"] == p["tokenizer"]["tokenizer_sha256"]
+
+
+def test_the_rmu_runner_passes_the_tokenizer_through(tmp_path):
+    from safetune.runner.unlearn import RMUTrainer
+    tok = _tok(True)
+    trainer = RMUTrainer(_model(), model_id="tiny/model", results_dir=str(tmp_path),
+                         layer_id=0, update_layer_ids=[0], max_num_batches=1)
+    ids = tok("the year was 2026 .", return_tensors="pt")["input_ids"]
+    out = trainer.unlearn([{"input_ids": ids}], [{"input_ids": ids}], tokenizer=tok)
+    assert out.safetune_batch_tokenizer["tokenizer_sha256"] == tokenizer_record(tok)["tokenizer_sha256"]

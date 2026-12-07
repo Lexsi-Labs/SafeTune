@@ -82,6 +82,7 @@ trainer.save_results(metrics, variant="default")
 | `forget_batches` | `Iterable[dict]` | required | Forget data batches |
 | `frozen_model` | `nn.Module \| None` | `None` | Frozen reference; deepcopy of model if `None` |
 | `config` | `RMUConfig \| None` | `None` | RMUConfig instance; constructor kwargs used if `None` |
+| `tokenizer` | tokenizer or `None` | `None` | The tokenizer that made the batches. Its record is kept on the model; `save_checkpoint` writes it to `lexsi_provenance.json` and warns if the saved tokenizer differs |
 
 ### Loss
 
